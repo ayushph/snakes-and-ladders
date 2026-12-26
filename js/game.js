@@ -78,6 +78,8 @@ const Game = (() => {
   function resume(saved){
     cache();
     S = saved; S.over = false;
+    S.banked = 0; S.sixCount = 0;
+    S.players.forEach(p=>{ if (p.pos > 0) p.started = true; });
     Sound.setEnabled(!!S.rules.sound);
     buildBoard();
     buildTokens();
@@ -172,14 +174,23 @@ const Game = (() => {
     if (allButOneFinished()){ endGame(); return; }
     const p = cur();
     if (p.finished){ advanceTurn(); return beginTurn(); }
+    S.banked = 0; S.sixCount = 0;   // fresh turn: no banked sixes
+    armDice();
+  }
+
+  // Arm the dice for the current player — used at the start of a turn AND
+  // for a bonus re-roll after a six (which keeps the banked total).
+  function armDice(){
+    const p = cur();
     updatePlayerCards();
-    els.turnLabel.textContent = p.isCPU ? `${p.name} (CPU)` : `${p.name}'s turn`;
-    els.dice.classList.remove('disabled','nudge');
+    const base = p.isCPU ? `${p.name} (CPU)` : `${p.name}'s turn`;
+    els.turnLabel.textContent = S.banked>0 ? `${p.name} · roll again (+${S.banked})` : base;
+    els.dice.classList.remove('disabled','nudge','ready');
     setActiveToken();
     save();
     if (p.isCPU){
       els.dice.classList.add('disabled');
-      cpuTimer = setTimeout(()=>doRoll(), cpuMs());
+      cpuTimer = setTimeout(()=>doRoll(), S.banked>0 ? Math.max(350, cpuMs()*0.55) : cpuMs());
     } else if (S.rules.autoroll){
       els.dice.classList.add('disabled','ready');
       cpuTimer = setTimeout(()=>doRoll(), Math.max(400, cpuMs()*0.6));
@@ -259,17 +270,49 @@ const Game = (() => {
   async function resolveMove(value){
     const p = cur();
 
-    // need-six-to-start rule
-    if (S.rules.needSix && !p.started){
-      if (value === 6){ p.started = true; }
-      else { await wait(250); return endTurn(false); }
+    // ---- Opening: token stays off-board until a 1 or 6, then enters on square 1 ----
+    if (S.rules.openStart && !p.started){
+      if (value === 1 || value === 6){
+        p.started = true;
+        p.pos = 1;
+        const tok = document.getElementById('tok'+p.id);
+        if (tok) tok.style.setProperty('--step', stepMs()+'ms');
+        if (tok) restartClass(tok, 'hop');
+        positionTokens(true);
+        updatePlayerCards();
+        await wait(stepMs()+160);
+        Sound.step();
+        spawnEmoji(Board.centerPct(1), '✨');
+        if (await resolveFeatures(p) === true) return;   // ladder/snake sitting on square 1
+      } else {
+        await wait(220);
+      }
+      return endTurn();   // the entering roll never moves further or banks
     }
 
-    let target = p.pos + value;
+    // ---- Sixes: bank and roll again; three in a row cancels the whole turn ----
+    if (S.rules.sixBank && value === 6){
+      S.sixCount++;
+      if (S.sixCount >= 3){
+        S.banked = 0; S.sixCount = 0;
+        els.turnLabel.textContent = 'Three 6s — turn cancelled!';
+        if (els.dice) restartClass(els.dice, 'nudge');
+        await wait(800);
+        return endTurn();          // no movement at all
+      }
+      S.banked += 6;
+      busy = false;
+      armDice();                   // same player rolls again, keeping the banked total
+      return;
+    }
 
-    // exact finish rule
+    // ---- Move by banked sixes + this roll ----
+    const total = (S.rules.sixBank ? S.banked : 0) + value;
+    S.banked = 0; S.sixCount = 0;
+
+    let target = p.pos + total;
     if (target > 100){
-      if (S.rules.exact){ await wait(200); return endTurn(false); } // overshoot: no move
+      if (S.rules.exact){ await wait(200); return endTurn(); }  // overshoot: no move
       target = 100;
     }
 
@@ -278,28 +321,35 @@ const Game = (() => {
     positionTokens(true);
     updatePlayerCards();
 
+    if (await resolveFeatures(p) === true) return;
+    endTurn();
+  }
+
+  // Resolve whatever sits on the player's current square (finish / ladder / snake).
+  // Returns true if the game ended, 'finished' if this player finished, else false.
+  async function resolveFeatures(p){
     if (p.pos === 100){
       p.finished = true; p.rank = ++S.finishedCount;
       await celebrateFinish(p);
-      if (allButOneFinished()){ return endGame(); }
-      return endTurn(false);
+      if (allButOneFinished()){ endGame(); return true; }
+      return 'finished';
     }
-
-    // snake or ladder?
     if (S.layout.ladders[p.pos]){
       const to = S.layout.ladders[p.pos];
       await climbLadder(p, p.pos, to);
       p.pos = to; positionTokens(true); updatePlayerCards();
-      if (p.pos===100){ p.finished=true; p.rank=++S.finishedCount; await celebrateFinish(p);
-        if (allButOneFinished()) return endGame(); return endTurn(false); }
+      if (p.pos === 100){
+        p.finished = true; p.rank = ++S.finishedCount;
+        await celebrateFinish(p);
+        if (allButOneFinished()){ endGame(); return true; }
+        return 'finished';
+      }
     } else if (S.layout.snakes[p.pos]){
       const to = S.layout.snakes[p.pos];
       await slideSnake(p, p.pos, to);
       p.pos = to; positionTokens(true); updatePlayerCards();
     }
-
-    const extra = (S.rules.extraSix && value===6);
-    endTurn(extra);
+    return false;
   }
 
   function endTurn(extraTurn){

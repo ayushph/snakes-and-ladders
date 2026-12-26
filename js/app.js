@@ -111,8 +111,8 @@
   /* ---------------- Rules ---------------- */
   function readRules(){
     return {
-      needSix:  $('rule-need-six').checked,
-      extraSix: $('rule-extra-six').checked,
+      openStart:$('rule-open-start').checked,
+      sixBank:  $('rule-six-bank').checked,
       exact:    $('rule-exact').checked,
       placings: $('rule-placings').checked,
       autoroll: $('rule-autoroll').checked,
@@ -141,7 +141,7 @@
     const r = p.rules || {};
     const setC=(id,v)=>{ const e=$(id); if(e && v!=null) e.checked=!!v; };
     const setV=(id,v)=>{ const e=$(id); if(e && v!=null) e.value=v; };
-    setC('rule-need-six',r.needSix); setC('rule-extra-six',r.extraSix); setC('rule-exact',r.exact);
+    setC('rule-open-start',r.openStart); setC('rule-six-bank',r.sixBank); setC('rule-exact',r.exact);
     setC('rule-placings',r.placings); setC('rule-autoroll',r.autoroll); setC('rule-sound',r.sound);
     setV('rule-anim',r.animSpeed); setV('rule-cpu',r.cpuSpeed);
   }
@@ -263,7 +263,7 @@
     // persist any setting change
     $('player-list').addEventListener('input', savePrefs);
     $('player-list').addEventListener('change', savePrefs);
-    document.querySelectorAll('#rule-need-six,#rule-extra-six,#rule-exact,#rule-placings,#rule-autoroll,#rule-sound,#rule-anim,#rule-cpu')
+    document.querySelectorAll('#rule-open-start,#rule-six-bank,#rule-exact,#rule-placings,#rule-autoroll,#rule-sound,#rule-anim,#rule-cpu')
       .forEach(el=>el.addEventListener('change', savePrefs));
 
     $('player-list').addEventListener('click', onListClick);
