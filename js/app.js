@@ -222,11 +222,22 @@
 
   /* ---------------- Responsive board fit ---------------- */
   function fitBoard(){
+    const wrap = document.querySelector('.game-wrap');
     const area = document.querySelector('.board-area');
     const stage = $('board-stage');
-    if (!area || !stage) return;
-    const w = area.clientWidth, h = area.clientHeight;
-    const size = Math.max(140, Math.floor(Math.min(w, h)));
+    if (!wrap || !area || !stage) return;
+    const landscape = wrap.clientWidth > wrap.clientHeight;
+    let size;
+    if (landscape){
+      // board is height-limited; reserve just enough width for the two side panels
+      const H = area.clientHeight;
+      const sideReserve = 2 * Math.max(128, Math.round(wrap.clientWidth * 0.14));
+      const maxW = wrap.clientWidth - sideReserve;
+      size = Math.min(H, maxW);
+    } else {
+      size = Math.min(area.clientWidth, area.clientHeight);
+    }
+    size = Math.max(160, Math.floor(size));
     stage.style.width = size+'px';
     stage.style.height = size+'px';
   }
