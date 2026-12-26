@@ -1,5 +1,5 @@
 /* Service worker — cache-first, full offline after first load. */
-const CACHE = 'snl-v10';
+const CACHE = 'snl-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -28,14 +28,27 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then(hit => {
-      if (hit) return hit;
-      return fetch(e.request).then(res => {
+  const url = new URL(e.request.url);
+  const codeAsset = e.request.mode === 'navigate' ||
+    /\.(html|css|js|webmanifest)$/.test(url.pathname);
+
+  if (codeAsset){
+    // network-first: always get the freshest code when online, fall back to cache offline
+    e.respondWith(
+      fetch(e.request).then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
         return res;
-      }).catch(() => caches.match('./index.html'));
-    })
-  );
+      }).catch(() => caches.match(e.request).then(h => h || caches.match('./index.html')))
+    );
+  } else {
+    // cache-first for images/icons (they don't change)
+    e.respondWith(
+      caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
+        return res;
+      }).catch(()=>hit))
+    );
+  }
 });
