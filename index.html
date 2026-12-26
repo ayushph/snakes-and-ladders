@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#1b1140" />
+<meta name="description" content="Snakes & Ladders — a premium offline board game for iPhone and iPad." />
+
+<!-- Apple PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Snakes" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+
+<title>Snakes &amp; Ladders</title>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div id="app" class="app">
+
+  <!-- ===================== MENU / SETUP ===================== -->
+  <section id="screen-menu" class="screen screen-menu is-active">
+    <div class="menu-scroll">
+      <header class="menu-head">
+        <div class="logo">
+          <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+            <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffd54a"/><stop offset="1" stop-color="#ff7eb3"/>
+            </linearGradient></defs>
+            <rect x="8" y="8" width="48" height="48" rx="12" fill="url(#lg)"/>
+            <path d="M18 44 q6 -18 14 -8 q8 10 14 -8" fill="none" stroke="#2b9d4a" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="20" cy="22" r="3.4" fill="#1b1140"/><circle cx="22" cy="21" r="1" fill="#fff"/>
+          </svg>
+        </div>
+        <h1 class="title">Snakes &amp; Ladders</h1>
+        <p class="subtitle">Premium offline board game</p>
+      </header>
+
+      <button id="start-game" class="btn btn-primary btn-big">▶ Start Game</button>
+
+      <div class="panel">
+        <h2 class="panel-title">Players</h2>
+        <div id="player-list" class="player-list"></div>
+        <div class="player-count-row">
+          <button class="btn btn-ghost btn-sm" id="remove-player">–</button>
+          <span id="player-count-label">2 players</span>
+          <button class="btn btn-ghost btn-sm" id="add-player">+</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Board theme</h2>
+        <div id="theme-grid" class="theme-grid"></div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Rules</h2>
+        <label class="switch-row"><span>Roll a 6 to start</span>
+          <input type="checkbox" id="rule-need-six" class="switch"></label>
+        <label class="switch-row"><span>Extra turn on a 6</span>
+          <input type="checkbox" id="rule-extra-six" class="switch" checked></label>
+        <label class="switch-row"><span>Exact roll to finish</span>
+          <input type="checkbox" id="rule-exact" class="switch" checked></label>
+        <label class="switch-row"><span>Keep playing for placings</span>
+          <input type="checkbox" id="rule-placings" class="switch" checked></label>
+        <label class="switch-row"><span>Auto-roll dice</span>
+          <input type="checkbox" id="rule-autoroll" class="switch"></label>
+        <div class="slider-row">
+          <span>Animation speed</span>
+          <input type="range" id="rule-anim" min="1" max="5" value="3">
+        </div>
+        <div class="slider-row">
+          <span>Computer speed</span>
+          <input type="range" id="rule-cpu" min="1" max="5" value="3">
+        </div>
+        <label class="switch-row"><span>Sound effects</span>
+          <input type="checkbox" id="rule-sound" class="switch" checked></label>
+      </div>
+
+      <div class="menu-foot">
+        <button class="btn btn-ghost" id="open-stats">Stats &amp; History</button>
+        <button class="btn btn-ghost" id="resume-saved" hidden>Resume Saved Game</button>
+      </div>
+      <p class="install-tip" id="install-tip">Tip: In Safari tap <b>Share → Add to Home Screen</b> to install.</p>
+    </div>
+  </section>
+
+  <!-- ===================== GAME ===================== -->
+  <section id="screen-game" class="screen screen-game">
+    <div class="game-deco" id="game-deco" aria-hidden="true"></div>
+    <div class="game-wrap">
+      <div class="players-bar players-bar-top" id="players-top"></div>
+
+      <div class="board-area">
+        <div class="board-stage" id="board-stage">
+          <div class="board" id="board">
+            <svg class="board-paths" id="board-paths" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="board-cells" id="board-cells"></div>
+            <div class="board-nums" id="board-nums"></div>
+            <div class="tokens-layer" id="tokens-layer"></div>
+            <canvas class="confetti" id="confetti"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="players-bar players-bar-bottom" id="players-bottom"></div>
+
+      <div class="hud">
+        <button class="btn btn-ghost btn-icon" id="btn-pause" aria-label="Pause">⏸</button>
+        <div class="dice-zone">
+          <button class="dice" id="dice" aria-label="Roll dice">
+            <svg viewBox="0 0 100 100" id="dice-svg"></svg>
+          </button>
+          <div class="turn-label" id="turn-label">Your turn</div>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="btn-menu" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MODALS ===================== -->
+  <div class="modal" id="modal-pause">
+    <div class="modal-card">
+      <h2>Paused</h2>
+      <button class="btn btn-primary" id="pause-resume">Resume</button>
+      <button class="btn btn-ghost" id="pause-restart">Restart match</button>
+      <button class="btn btn-ghost" id="pause-quit">Quit to menu</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-win">
+    <div class="modal-card modal-win-card">
+      <canvas class="confetti confetti-modal" id="confetti-win"></canvas>
+      <h2 class="win-title">🏆 Winner!</h2>
+      <div class="podium" id="podium"></div>
+      <button class="btn btn-primary" id="win-rematch">Rematch</button>
+      <button class="btn btn-ghost" id="win-menu">Main menu</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-stats">
+    <div class="modal-card modal-stats-card">
+      <h2>Stats &amp; History</h2>
+      <div id="stats-body" class="stats-body"></div>
+      <button class="btn btn-ghost btn-danger" id="stats-clear">Clear all</button>
+      <button class="btn btn-primary" id="stats-close">Close</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/board.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(()=>{});
+    });
+  }
+</script>
+</body>
+</html>
