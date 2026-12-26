@@ -227,17 +227,13 @@
     const stage = $('board-stage');
     if (!wrap || !area || !stage) return;
     const landscape = wrap.clientWidth > wrap.clientHeight;
-    let size;
     if (landscape){
-      // board is height-limited; reserve just enough width for the two side panels
-      const H = area.clientHeight;
-      const sideReserve = 2 * Math.max(128, Math.round(wrap.clientWidth * 0.14));
-      const maxW = wrap.clientWidth - sideReserve;
-      size = Math.min(H, maxW);
-    } else {
-      size = Math.min(area.clientWidth, area.clientHeight);
+      // landscape is sized by CSS (height:100%); clear any inline size from portrait
+      stage.style.width = '';
+      stage.style.height = '';
+      return;
     }
-    size = Math.max(160, Math.floor(size));
+    const size = Math.max(160, Math.floor(Math.min(area.clientWidth, area.clientHeight)));
     stage.style.width = size+'px';
     stage.style.height = size+'px';
   }
