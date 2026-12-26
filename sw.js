@@ -1,5 +1,5 @@
 /* Service worker — cache-first, full offline after first load. */
-const CACHE = 'snl-v9';
+const CACHE = 'snl-v10';
 const ASSETS = [
   './',
   './index.html',

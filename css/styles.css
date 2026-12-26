@@ -293,8 +293,12 @@ body[data-theme="classic"], body[data-theme="random"]{ background:
   .players-bar{ flex-direction:column; justify-content:center; align-content:center; }
   .players-bar-top{ grid-column:1; }
   .board-area{ grid-column:2; }
-  /* board fills the full height as a square — pure CSS so it never depends on JS timing */
-  .board-stage{ height:100%; width:auto; aspect-ratio:1/1; }
+  /* board = largest square that fits BOTH the height and the leftover width
+     (width budget = viewport minus safe areas minus the two side panels) */
+  .board-stage{
+    height: min(100%, calc(100vw - var(--safe-l,0px) - var(--safe-r,0px) - 290px));
+    width:auto; aspect-ratio:1/1;
+  }
   .players-bar-bottom{ grid-column:3; justify-content:center; }
   .hud{
     grid-column:3; flex-direction:column; align-self:end; justify-self:center; gap:10px;
