@@ -18,6 +18,7 @@ const Game = (() => {
     els.tokens     = document.getElementById('tokens-layer');
     els.dice       = document.getElementById('dice');
     els.diceSvg    = document.getElementById('dice-svg');
+    els.diceBadge  = document.getElementById('dice-badge');
     els.turnLabel  = document.getElementById('turn-label');
     els.top        = document.getElementById('players-top');
     els.bottom     = document.getElementById('players-bottom');
@@ -184,7 +185,18 @@ const Game = (() => {
     const p = cur();
     updatePlayerCards();
     const base = p.isCPU ? `${p.name} (CPU)` : `${p.name}'s turn`;
-    els.turnLabel.textContent = S.banked>0 ? `${p.name} · roll again (+${S.banked})` : base;
+    const bonus = (S.banked>0 || S.sixCount>0);
+    els.turnLabel.textContent = bonus
+      ? `${p.name} · roll again${S.banked>0?` (+${S.banked})`:''}`
+      : base;
+    if (els.diceBadge){
+      if (bonus){
+        els.diceBadge.textContent = S.banked>0 ? `+${S.banked} · roll again` : '🎲 roll again';
+        els.diceBadge.hidden = false;
+      } else {
+        els.diceBadge.hidden = true;
+      }
+    }
     els.dice.classList.remove('disabled','nudge','ready');
     setActiveToken();
     save();
@@ -226,6 +238,7 @@ const Game = (() => {
     if (busy || S.over) return;
     busy = true;
     clearActiveToken();
+    if (els.diceBadge) els.diceBadge.hidden = true;
     els.dice.classList.add('disabled');
     els.dice.classList.remove('nudge');
     const value = 1 + Math.floor(Math.random()*6);   // fair, uniform
@@ -283,11 +296,18 @@ const Game = (() => {
         await wait(stepMs()+160);
         Sound.step();
         spawnEmoji(Board.centerPct(1), '✨');
-        // entering only opens the token on square 1 — no ladder climb / snake / win here
+        // Opening only places the token on square 1 (no climb/snake/win).
+        // A 6 still earns another roll; opening with a 1 ends the turn.
+        if (value === 6 && S.rules.sixBank){
+          S.sixCount = 1;          // counts toward "three 6s in a row"
+          busy = false;
+          armDice();
+          return;
+        }
       } else {
         await wait(220);
       }
-      return endTurn();   // the entering roll never moves further or banks
+      return endTurn();
     }
 
     // ---- Sixes: bank and roll again; three in a row cancels the whole turn ----
