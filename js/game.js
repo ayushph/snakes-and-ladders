@@ -283,7 +283,7 @@ const Game = (() => {
         await wait(stepMs()+160);
         Sound.step();
         spawnEmoji(Board.centerPct(1), '✨');
-        if (await resolveFeatures(p) === true) return;   // ladder/snake sitting on square 1
+        // entering only opens the token on square 1 — no ladder climb / snake / win here
       } else {
         await wait(220);
       }
